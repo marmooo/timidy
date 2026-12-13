@@ -230,9 +230,14 @@ function visualizerLoop() {
         }
         break;
       case "programChange": {
+        // UI sync only: the player already applied this program change.
+        // Dispatching "change" would call setProgramChange again, and its
+        // async soundfont load can land after the player's lookahead has
+        // applied a later program change, overwriting it with a stale one.
         const input = programs[event.channel];
         input.value = event.programNumber;
-        input.dispatchEvent(new Event("change", { bubbles: true }));
+        const select = selects[event.channel];
+        if (select) select.selectedIndex = event.programNumber;
       }
     }
   }
@@ -271,6 +276,7 @@ function setEvents() {
       await setProgramChange(channel, programNumber);
     });
     const select = nodes[i + 4].shadowRoot.querySelector("select");
+    selects.push(select);
     select.addEventListener("change", async (event) => {
       const programNumber = Number(event.target.selectedIndex);
       nodes[i + 3].value = programNumber;
@@ -693,6 +699,7 @@ const volumes = [];
 const pans = [];
 const expressions = [];
 const programs = [];
+const selects = [];
 let scheduleIndex = 0;
 let currentKey;
 
